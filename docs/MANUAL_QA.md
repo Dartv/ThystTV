@@ -1242,6 +1242,12 @@ Turn on Player settings → Gestures → Extended zoom.
   use PiP during both: chat matches the new position and does not double.
 - [ ] Watch a VoD to its end: chat stops normally. Go live returns to live chat.
 
+### Stable volume
+
+- [ ] Android 9+, on each player engine: turn Stable volume on during a shooter stream.
+  Gunshots drop to about speech level and speech stays clear. It toggles off, and stays
+  on after a stream switch and after closing and reopening the player.
+
 ### Portrait live rewind (performance stack)
 
 - [ ] Portrait live player: the bottom-left rewind action opens the existing

@@ -634,7 +634,7 @@
     <string name="player_menu_settings">Player menu settings</string>
     <string name="chapters">Chapters</string>
     <string name="seek_to_live">Seek to live</string>
-    <string name="audio_compressor">Audio compressor</string>
+    <string name="audio_compressor">Stable volume</string>
     <string name="subtitles">Subtitles</string>
     <string name="chat_input_toggle">Chat input toggle</string>
     <string name="chat_toggle">Chat toggle</string>
