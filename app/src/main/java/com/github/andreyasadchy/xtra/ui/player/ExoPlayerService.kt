@@ -10,7 +10,6 @@ import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
 import android.graphics.drawable.Icon
 import android.media.MediaMetadata
-import android.media.audiofx.DynamicsProcessing
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.os.Binder
@@ -76,7 +75,7 @@ class ExoPlayerService : Service() {
     private var metadataBitmapCallback: FutureCallback<Bitmap>? = null
     private var notificationBitmapCallback: FutureCallback<Bitmap>? = null
 
-    private var dynamicsProcessing: DynamicsProcessing? = null
+    private val stableVolume by lazy { StableVolumeProcessor(prefs().getBoolean(C.PLAYER_AUDIO_COMPRESSOR, false)) }
     private var background = false
     var proxyMediaPlaylist = false
     var videoId: Long? = null
@@ -96,7 +95,7 @@ class ExoPlayerService : Service() {
         super.onCreate()
         activeInstance = this
         shuttingDown = false
-        val player = ExoPlayer.Builder(this).apply {
+        val player = ExoPlayer.Builder(this, stableVolumeRenderers(this, stableVolume)).apply {
             setLoadControl(
                 DefaultLoadControl.Builder().apply {
                     setBufferDurationsMs(
@@ -117,16 +116,6 @@ class ExoPlayerService : Service() {
         this.player = player
         player.addListener(
             object : Player.Listener {
-                override fun onAudioSessionIdChanged(audioSessionId: Int) {
-                    dynamicsProcessing?.let {
-                        it.release()
-                        dynamicsProcessing = null
-                    }
-                    if (prefs().getBoolean(C.PLAYER_AUDIO_COMPRESSOR, false)) {
-                        reinitializeDynamicsProcessing(audioSessionId)
-                    }
-                }
-
                 override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                     updatePlaybackState()
                     updateMetadata()
@@ -533,24 +522,10 @@ class ExoPlayerService : Service() {
     }
 
     fun toggleDynamicsProcessing(): Boolean {
-        if (dynamicsProcessing?.enabled == true) {
-            dynamicsProcessing?.enabled = false
-        } else {
-            if (dynamicsProcessing == null) {
-                player?.audioSessionId?.let { reinitializeDynamicsProcessing(it) }
-            } else {
-                dynamicsProcessing?.enabled = true
-            }
-        }
-        val enabled = dynamicsProcessing?.enabled == true
+        val enabled = !stableVolume.enabled
+        stableVolume.enabled = enabled
         prefs().edit { putBoolean(C.PLAYER_AUDIO_COMPRESSOR, enabled) }
         return enabled
-    }
-
-    private fun reinitializeDynamicsProcessing(audioSessionId: Int) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            dynamicsProcessing = stableVolume(audioSessionId)
-        }
     }
 
     private fun savePosition() {

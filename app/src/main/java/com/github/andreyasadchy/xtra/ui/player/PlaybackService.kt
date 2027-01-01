@@ -6,7 +6,6 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.Network
 import android.net.NetworkRequest
-import android.media.audiofx.DynamicsProcessing
 import android.net.http.HttpEngine
 import android.os.Build
 import android.os.Bundle
@@ -146,7 +145,7 @@ class PlaybackService : MediaSessionService() {
     private var backgroundRetry: BackgroundPlaybackRetry? = null
     private val networkHandler = Handler(Looper.getMainLooper())
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
-    private var dynamicsProcessing: DynamicsProcessing? = null
+    private lateinit var stableVolume: StableVolumeProcessor
     private var background = false
     private var proxyMediaPlaylist = false
     private var videoId: Long? = null
@@ -166,7 +165,9 @@ class PlaybackService : MediaSessionService() {
         val sourceFactory = ConfiguredMediaSourceFactory(DefaultMediaSourceFactory(this))
         val bridge = PlayerCastBridge(this, enabled = castEnabled(),
             sourceFactoryChanged = sourceFactory::configure, receiverOnlyEnded = ::retainedReceiverEnded, createLocal = {
-            ExoPlayer.Builder(this).apply {
+            // One per player: the bridge can replace the player while the old one is still being released.
+            stableVolume = StableVolumeProcessor(prefs().getBoolean(C.PLAYER_AUDIO_COMPRESSOR, false))
+            ExoPlayer.Builder(this, stableVolumeRenderers(this, stableVolume)).apply {
                 setMediaSourceFactory(sourceFactory)
                 setLoadControl(
                     DefaultLoadControl.Builder().apply {
@@ -288,16 +289,6 @@ class PlaybackService : MediaSessionService() {
 
                 override fun onDeviceInfoChanged(deviceInfo: androidx.media3.common.DeviceInfo) {
                     showStopCasting(deviceInfo.playbackType == androidx.media3.common.DeviceInfo.PLAYBACK_TYPE_REMOTE)
-                }
-
-                override fun onAudioSessionIdChanged(audioSessionId: Int) {
-                    dynamicsProcessing?.let {
-                        it.release()
-                        dynamicsProcessing = null
-                    }
-                    if (prefs().getBoolean(C.PLAYER_AUDIO_COMPRESSOR, false)) {
-                        reinitializeDynamicsProcessing(audioSessionId)
-                    }
                 }
             }
         )
@@ -772,16 +763,8 @@ class PlaybackService : MediaSessionService() {
                                 Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
                             }
                             TOGGLE_DYNAMICS_PROCESSING -> {
-                                if (dynamicsProcessing?.enabled == true) {
-                                    dynamicsProcessing?.enabled = false
-                                } else {
-                                    if (dynamicsProcessing == null) {
-                                        reinitializeDynamicsProcessing(player.audioSessionId)
-                                    } else {
-                                        dynamicsProcessing?.enabled = true
-                                    }
-                                }
-                                val enabled = dynamicsProcessing?.enabled == true
+                                val enabled = !stableVolume.enabled
+                                stableVolume.enabled = enabled
                                 prefs().edit { putBoolean(C.PLAYER_AUDIO_COMPRESSOR, enabled) }
                                 Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS, Bundle().apply {
                                     putBoolean(RESULT, enabled)
@@ -954,12 +937,6 @@ class PlaybackService : MediaSessionService() {
         sleepTimer?.cancel()
         sleepTimer = null
         sleepTimerEndTime = 0L
-    }
-
-    private fun reinitializeDynamicsProcessing(audioSessionId: Int) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            dynamicsProcessing = stableVolume(audioSessionId)
-        }
     }
 
     private fun updateStats() {

@@ -568,7 +568,17 @@ class MediaPlayerService : Service() {
 
     private fun reinitializeDynamicsProcessing(audioSessionId: Int) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            dynamicsProcessing = stableVolume(audioSessionId)
+            // MediaPlayer's audio can't reach StableVolumeProcessor, so cap loud sounds with the system's limiter.
+            dynamicsProcessing = DynamicsProcessing(0, audioSessionId, null).apply {
+                setLimiterAllChannelsTo(getLimiterByChannelIndex(0).apply {
+                    attackTime = 0f
+                    releaseTime = 100f
+                    ratio = 20f
+                    threshold = -28f
+                    postGain = 4f
+                })
+                enabled = true
+            }
         }
     }
 

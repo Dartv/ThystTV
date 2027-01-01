@@ -15,7 +15,7 @@ All notable changes to ThystTV should be documented here.
 - Settings → Chat → Messages can highlight chat by username, or by word or phrase, in live chat and chat replay. Both start empty. Mentions, first messages, rewards and notices keep their own colors.
 
 ### Changed
-- The player's audio compressor button is now Stable volume. Gunshots and other sudden loud sounds drop to about the level of speech, which keeps its volume.
+- The player's audio compressor button is now Stable volume. It follows the speech level and keeps gunshots and other sudden loud sounds from being louder than it, without changing how voices sound.
 - Emotes no longer animate for chat messages that have left the list or whose row shows another message.
 - Builds look for dependencies on Google's Maven Central mirror before Maven Central, which rejected some CI runs with HTTP 429.
 

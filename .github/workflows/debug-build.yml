@@ -28,8 +28,15 @@ jobs:
         with:
           cache-provider: basic
 
-      - name: Generate debug keystore
+      # With a saved key, a new build installs over the last one. Without it, each build gets its own.
+      - name: Set up debug keystore
+        env:
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
         run: |
+          if [[ -n "$DEBUG_KEYSTORE_BASE64" ]]; then
+            printf '%s' "$DEBUG_KEYSTORE_BASE64" | base64 --decode > app/debug-keystore.jks
+            exit 0
+          fi
           keytool -genkeypair \
             -alias debug \
             -keyalg RSA \
