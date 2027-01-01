@@ -11,6 +11,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.ConscryptMode
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.PI
@@ -21,6 +22,7 @@ import kotlin.random.Random
 
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [28])
+@ConscryptMode(ConscryptMode.Mode.OFF)
 class StableVolumeProcessorTest {
 
     @Test fun `gunshots end up no louder than speech, whatever the speech level`() {
